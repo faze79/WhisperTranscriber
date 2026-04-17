@@ -4,6 +4,8 @@ A self-contained Windows desktop app for offline audio transcription, powered by
 
 It downloads, installs and manages Python and all its dependencies for you. No setup required beyond launching the .exe.
 
+![Whisper Transcriber screenshot](docs/screenshot.png)
+
 ## Features
 
 - **Zero-setup install** — first launch downloads embedded Python + faster-whisper + CUDA libraries automatically
