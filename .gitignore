@@ -1,0 +1,21 @@
+# Build outputs
+bin/
+obj/
+*.user
+*.suo
+
+# Visual Studio
+.vs/
+*.csproj.user
+
+# Rider
+.idea/
+
+# Publish output
+publish/
+WhisperTranscriber-publish/
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
