@@ -12,6 +12,12 @@ public class AppSettings
     public bool Diarize { get; set; }
     public bool IncludeTimestamps { get; set; } = true;
     public string LastOutputDir { get; set; } = "";
+    /// <summary>HuggingFace repos / folders of extra CTranslate2 models added by the user.</summary>
+    public List<string> CustomModels { get; set; } = new();
+    /// <summary>WASAPI id of the last live audio source.</summary>
+    public string LiveSourceId { get; set; } = "";
+    /// <summary>Microphone + PC audio: transcribe apart as Me / Others (true) or mixed (false).</summary>
+    public bool LiveSeparate { get; set; } = true;
 
     private static readonly JsonSerializerOptions _opts = new()
     {

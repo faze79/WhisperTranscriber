@@ -31,6 +31,16 @@ public class SetupManager
     public bool IsReady() => File.Exists(PythonExe) && File.Exists(BaseMarker);
     public bool IsDiarizeReady() => File.Exists(DiarizeMarker);
 
+    // Version ranges: new installs get bug fixes, but not a major release that could break the scripts.
+    // CTranslate2 4.5+ (pulled by faster-whisper 1.1+) needs cuDNN 9 and CUDA 12.
+    private const string FasterWhisperSpec = "faster-whisper>=1.1,<2";
+    private static readonly string[] CudaSpecs = { "nvidia-cublas-cu12>=12.4,<13", "nvidia-cudnn-cu12>=9.1,<10" };
+    private static readonly string[] DiarizeSpecs = { "torch", "torchaudio", "pyannote.audio>=3.3,<5" };
+
+    private bool HasCudaLibs() =>
+        Directory.Exists(Path.Combine(PythonDir, "Lib", "site-packages", "nvidia", "cublas")) &&
+        Directory.Exists(Path.Combine(PythonDir, "Lib", "site-packages", "nvidia", "cudnn"));
+
     public async Task EnsureInstalledAsync(bool installCuda, bool installDiarize, CancellationToken ct = default)
     {
         if (!File.Exists(PythonExe))
@@ -42,31 +52,31 @@ public class SetupManager
         {
             EnableSitePackages();
             await InstallPipAsync(ct);
-            await InstallPackageAsync("faster-whisper", ct, weight: 50);
-
-            if (installCuda)
-            {
-                await InstallPackageAsync("nvidia-cublas-cu12", ct, weight: 15);
-                await InstallPackageAsync("nvidia-cudnn-cu12", ct, weight: 15);
-            }
+            await InstallPackageAsync(FasterWhisperSpec, ct, weight: 50);
             File.WriteAllText(BaseMarker, DateTime.UtcNow.ToString("o"));
+        }
+
+        // Checked on its own: a GPU (or its driver) may show up after the first install.
+        if (installCuda && !HasCudaLibs())
+        {
+            foreach (var spec in CudaSpecs)
+                await InstallPackageAsync(spec, ct, weight: 15);
         }
 
         if (installDiarize && !IsDiarizeReady())
         {
-            Report("Installazione pyannote.audio (questo richiede qualche minuto)...", -1);
-            await InstallPackageAsync("torch", ct, weight: 30);
-            await InstallPackageAsync("torchaudio", ct, weight: 15);
-            await InstallPackageAsync("pyannote.audio", ct, weight: 30);
+            Report(L.T("setup_diarize"), -1);
+            foreach (var spec in DiarizeSpecs)
+                await InstallPackageAsync(spec, ct, weight: 25);
             File.WriteAllText(DiarizeMarker, DateTime.UtcNow.ToString("o"));
         }
 
-        Report("Ambiente pronto", 100);
+        Report(L.T("setup_ready"), 100);
     }
 
     private async Task DownloadPythonAsync(CancellationToken ct)
     {
-        Report("Download Python embedded...", 5);
+        Report(L.T("setup_python_download"), 5);
         Directory.CreateDirectory(PythonDir);
         var zipPath = Path.Combine(_baseDir, "python.zip");
 
@@ -89,7 +99,7 @@ public class SetupManager
             }
         }
 
-        Report("Estrazione Python...", 22);
+        Report(L.T("setup_python_extract"), 22);
         ZipFile.ExtractToDirectory(zipPath, PythonDir, overwriteFiles: true);
         File.Delete(zipPath);
     }
@@ -116,7 +126,7 @@ public class SetupManager
             var bytes = await http.GetByteArrayAsync(GetPipUrl, ct);
             await File.WriteAllBytesAsync(getPipPath, bytes, ct);
 
-            Report("Installazione pip...", 30);
+            Report(L.T("setup_pip"), 30);
             await RunPythonAsync(new[] { getPipPath, "--no-warn-script-location" }, ct);
             File.Delete(getPipPath);
         }
@@ -124,7 +134,7 @@ public class SetupManager
 
     private async Task InstallPackageAsync(string package, CancellationToken ct, int weight)
     {
-        Report($"Installazione {package}...", -1);
+        Report(string.Format(L.T("setup_installing"), package), -1);
         await RunPythonAsync(
             new[] { "-m", "pip", "install", "--no-warn-script-location", "--upgrade", package },
             ct,
@@ -151,6 +161,8 @@ public class SetupManager
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
 
+        // Cancel must stop pip too, not only stop waiting for it.
+        using var reg = ct.Register(() => { try { if (!proc.HasExited) proc.Kill(true); } catch { } });
         await proc.WaitForExitAsync(ct);
         if (proc.ExitCode != 0)
             throw new InvalidOperationException($"python ha terminato con exit code {proc.ExitCode}");

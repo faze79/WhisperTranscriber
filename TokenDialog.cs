@@ -12,7 +12,7 @@ public static class TokenDialog
         using var form = new Form
         {
             Text = L.T("hf_token_title"),
-            Size = new Size(620, 340),
+            Size = new Size(620, 370),
             FormBorderStyle = FormBorderStyle.FixedDialog,
             StartPosition = FormStartPosition.CenterParent,
             MinimizeBox = false,
@@ -23,7 +23,7 @@ public static class TokenDialog
         {
             Text = L.T("hf_token_text"),
             Location = new Point(12, 12),
-            Size = new Size(590, 210),
+            Size = new Size(590, 235),
             LinkBehavior = LinkBehavior.HoverUnderline
         };
 
@@ -41,12 +41,12 @@ public static class TokenDialog
 
         var txt = new TextBox
         {
-            Location = new Point(12, 230),
+            Location = new Point(12, 255),
             Size = new Size(590, 23)
         };
 
-        var ok = new Button { Text = "OK", Location = new Point(430, 265), Size = new Size(80, 28), DialogResult = DialogResult.OK };
-        var cancel = new Button { Text = "Cancel", Location = new Point(520, 265), Size = new Size(80, 28), DialogResult = DialogResult.Cancel };
+        var ok = new Button { Text = "OK", Location = new Point(430, 290), Size = new Size(80, 28), DialogResult = DialogResult.OK };
+        var cancel = new Button { Text = "Cancel", Location = new Point(520, 290), Size = new Size(80, 28), DialogResult = DialogResult.Cancel };
 
         form.Controls.AddRange(new Control[] { lbl, txt, ok, cancel });
         form.AcceptButton = ok;

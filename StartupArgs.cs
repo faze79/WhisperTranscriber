@@ -71,7 +71,7 @@ public record StartupArgs(
         MessageBox.Show(
             "WhisperTranscriber [audio-file] [opzioni]\n\n" +
             "Opzioni:\n" +
-            "  -m, --model <nome>      Modello (tiny, base, small, medium, large-v3, turbo, ...)\n" +
+            "  -m, --model <nome>      Modello (large-v3-turbo, large-v3, medium, small, ...) o repo HuggingFace\n" +
             "  -l, --language <codice> Lingua audio (it, en, auto, ...)\n" +
             "  -o, --output <path>     Salva il risultato nel file indicato (.txt o .srt)\n" +
             "  -p, --prompt <testo>    Prompt iniziale (vocabolario di contesto)\n" +
@@ -79,10 +79,10 @@ public record StartupArgs(
             "      --no-timestamps     Output senza timestamp (--plain alias)\n" +
             "      --timestamps        Forza inclusione timestamp\n" +
             "  -s, --start             Avvia automaticamente la trascrizione\n" +
-            "  -q, --quit              Chiude l'app al termine (implica --start)\n" +
+            "  -q, --quit              Chiude l'app al termine (implica --start); exit code 1 se fallisce\n" +
             "  -h, --help              Mostra questo aiuto\n\n" +
             "Esempi:\n" +
-            "  WhisperTranscriber.exe \"audio.aac\" -m turbo -l it -s\n" +
+            "  WhisperTranscriber.exe \"audio.aac\" -m large-v3-turbo -l it -s\n" +
             "  WhisperTranscriber.exe \"audio.aac\" -m tiny -o \"out.txt\" -q\n" +
             "  WhisperTranscriber.exe \"audio.aac\" -p \"polizza, franchigia\" -d -q",
             "Whisper Transcriber - Aiuto",

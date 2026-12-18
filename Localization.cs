@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace WhisperTranscriber;
 
-public static class L
+public static partial class L
 {
     public static string Current { get; private set; } = "en";
 
@@ -30,7 +30,9 @@ public static class L
     public static string T(string key)
     {
         if (_data.TryGetValue(Current, out var dict) && dict.TryGetValue(key, out var v)) return v;
+        if (_extra.TryGetValue(Current, out var extra) && extra.TryGetValue(key, out var x)) return x;
         if (_data["en"].TryGetValue(key, out var fallback)) return fallback;
+        if (_extra["en"].TryGetValue(key, out var extraFallback)) return extraFallback;
         return key;
     }
 
@@ -77,7 +79,7 @@ public static class L
             ["gated_repo_title"] = "Additional model acceptance required",
             ["gated_repo_text"] = "Speaker diarization needs access to this pyannote model, which you have not accepted yet:\n\n{0}\n\nClick the link, accept the user conditions, then retry transcription.",
             ["hf_token_title"] = "HuggingFace token required",
-            ["hf_token_text"] = "Speaker diarization needs a free HuggingFace token.\n\n1) Sign up at https://huggingface.co\n2) Accept terms at BOTH models:\n   - https://huggingface.co/pyannote/speaker-diarization-3.1\n   - https://huggingface.co/pyannote/segmentation-3.0\n3) Create a token at https://huggingface.co/settings/tokens\n\nPaste your token here:",
+            ["hf_token_text"] = "Speaker diarization needs a free HuggingFace token.\n\n1) Sign up at https://huggingface.co\n2) Accept the terms of these models:\n   - https://huggingface.co/pyannote/speaker-diarization-community-1\n   - https://huggingface.co/pyannote/speaker-diarization-3.1\n   - https://huggingface.co/pyannote/segmentation-3.0\n3) Create a token at https://huggingface.co/settings/tokens\n\nPaste your token here:",
         },
         ["it"] = new()
         {
@@ -120,7 +122,7 @@ public static class L
             ["gated_repo_title"] = "Accettazione di un modello aggiuntivo richiesta",
             ["gated_repo_text"] = "La diarizzazione richiede l'accesso a questo modello pyannote che non hai ancora accettato:\n\n{0}\n\nClicca il link, accetta le condizioni d'uso, poi riprova la trascrizione.",
             ["hf_token_title"] = "Token HuggingFace richiesto",
-            ["hf_token_text"] = "La diarizzazione richiede un token HuggingFace gratuito.\n\n1) Registrati su https://huggingface.co\n2) Accetta le condizioni di ENTRAMBI i modelli:\n   - https://huggingface.co/pyannote/speaker-diarization-3.1\n   - https://huggingface.co/pyannote/segmentation-3.0\n3) Crea un token su https://huggingface.co/settings/tokens\n\nIncolla qui il tuo token:",
+            ["hf_token_text"] = "La diarizzazione richiede un token HuggingFace gratuito.\n\n1) Registrati su https://huggingface.co\n2) Accetta le condizioni di questi modelli:\n   - https://huggingface.co/pyannote/speaker-diarization-community-1\n   - https://huggingface.co/pyannote/speaker-diarization-3.1\n   - https://huggingface.co/pyannote/segmentation-3.0\n3) Crea un token su https://huggingface.co/settings/tokens\n\nIncolla qui il tuo token:",
         },
         ["es"] = new()
         {

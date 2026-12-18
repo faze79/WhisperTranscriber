@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace WhisperTranscriber;
 
-public record GpuInfo(string Device, string ComputeType, string Description);
+/// <param name="ComputeType">"auto" lets Python pick the fastest type the GPU supports (int8_float16 on most cards).</param>
+public record GpuInfo(string Device, string ComputeType, string Description, int VramMb = 0);
 
 public static class GpuDetector
 {
@@ -14,7 +15,7 @@ public static class GpuDetector
             var psi = new ProcessStartInfo
             {
                 FileName = "nvidia-smi",
-                Arguments = "--query-gpu=name,memory.total --format=csv,noheader",
+                Arguments = "--query-gpu=name,memory.total --format=csv,noheader,nounits",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -25,9 +26,7 @@ public static class GpuDetector
             if (proc is null) return CpuFallback();
 
             var output = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(3000);
-
-            if (proc.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
+            if (!proc.WaitForExit(3000) || proc.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
                 return CpuFallback();
 
             var firstLine = output.Split('\n').FirstOrDefault()?.Trim();
@@ -35,10 +34,11 @@ public static class GpuDetector
 
             var parts = firstLine.Split(',');
             var name = parts[0].Trim();
-            var vram = parts.Length > 1 ? parts[1].Trim() : "?";
+            var vram = parts.Length > 1 && int.TryParse(parts[1].Trim(), out var mb) ? mb : 0;
 
-            var computeType = IsBlackwell(name) ? "float16" : "int8";
-            return new GpuInfo("cuda", computeType, $"{name} ({vram}) - compute_type={computeType}");
+            // Blackwell (RTX 50xx) had no int8 CUDA kernels in older CTranslate2 builds: stay on float16 there.
+            var computeType = IsBlackwell(name) ? "float16" : "auto";
+            return new GpuInfo("cuda", computeType, $"{name} ({(vram > 0 ? $"{vram} MB" : "?")})", vram);
         }
         catch
         {
@@ -46,13 +46,11 @@ public static class GpuDetector
         }
     }
 
-    private static GpuInfo CpuFallback() =>
-        new("cpu", "int8", "Nessuna GPU NVIDIA - uso CPU (int8)");
+    private static GpuInfo CpuFallback() => new("cpu", "int8", L.T("gpu_none"));
 
     private static bool IsBlackwell(string gpuName)
     {
-        var match = Regex.Match(gpuName, @"RTX\s*(\d{4})", RegexOptions.IgnoreCase);
-        if (!match.Success) return false;
-        return int.TryParse(match.Groups[1].Value, out var model) && model >= 5000 && model < 6000;
+        var match = Regex.Match(gpuName, @"RTX\s*(?:PRO\s*)?(\d{4})", RegexOptions.IgnoreCase);
+        return match.Success && int.TryParse(match.Groups[1].Value, out var model) && model >= 5000 && model < 6000;
     }
 }
